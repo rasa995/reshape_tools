@@ -1,7 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <path d="M3 5 L16 5 L16 27 L3 27 Z" fill="#e2a99a" stroke="#8a4b3c" stroke-width="1.5"/>
-  <path d="M16 5 L29 5 L29 27 L16 27 Z" fill="#a9c8e2" stroke="#3c5f8a" stroke-width="1.5"/>
-  <path d="M16 9 C24 11 24 21 16 23" fill="none" stroke="#c000c0" stroke-width="2.2"/>
-  <circle cx="16" cy="9" r="1.6" fill="#c000c0"/>
-  <circle cx="16" cy="23" r="1.6" fill="#c000c0"/>
+  <!-- neighbour (other layer): its edge follows the reshaped boundary -->
+  <path d="M16 4 H29 V28 H16 V24 C25 22 25 10 16 8 Z" fill="#cfe3f5" stroke="#4a77a8"
+        stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- edited polygon: its edge was pushed out by the reshape line -->
+  <path d="M3 4 H16 V8 C25 10 25 22 16 24 V28 H3 Z" fill="#c9e08a" stroke="#4f6e17"
+        stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- old edge -->
+  <path d="M16 8 V24" stroke="#4f6e17" stroke-width="1" stroke-dasharray="1.6 1.4" opacity="0.7"/>
+  <!-- reshape line (shared new boundary) -->
+  <path d="M16 8 C25 10 25 22 16 24" fill="none" stroke="#d81e1e" stroke-width="2.2"
+        stroke-linecap="round"/>
+  <rect x="14.2" y="6.2" width="3.6" height="3.6" fill="#fff" stroke="#d81e1e" stroke-width="1.3"/>
+  <rect x="14.2" y="22.2" width="3.6" height="3.6" fill="#fff" stroke="#d81e1e" stroke-width="1.3"/>
 </svg>
