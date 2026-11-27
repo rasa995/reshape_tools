@@ -1,0 +1,17 @@
+[general]
+name=Reshape Tools
+qgisMinimumVersion=3.44
+qgisMaximumVersion=4.99
+supportsQt6=True
+description=Topological reshape: one reshape line changes the features of all layers in edit mode, and shared boundaries move together.
+about=Draw one reshape line and every line and polygon layer in edit mode follows it. Topological mode: the feature the line spans the furthest is reshaped, and every feature (in any layer in edit mode) that shares the replaced boundary moves with it, so shared boundaries stay identical; lines and polygons connected to the replaced stretch stretch along and stay connected. Independent mode: each feature the line crosses is reshaped on its own, in every layer in edit mode. The reshape rules follow ArcGIS Pro: the feature takes the shape of the line between its first and last contact, polygons grow or are cut (the other result is offered with Tab), lines can be reshaped or extended with a single intersection. While drawing, a preview shows what will be replaced and an info box says what will change or why it would be refused. Before writing, every change is checked for invalid geometries, fold-backs and new gaps or overlaps within a layer. Z/M values are kept, straight geometries in curve layers are supported. Uses only QGIS core functionality; every reshape is one undoable edit command per layer.
+version=0.1.0
+author=Rasa.H
+email=hafizullahrasa170@gmail.com
+repository=https://github.com/rasa995/reshape_tools
+tracker=https://github.com/rasa995/reshape_tools/issues
+experimental=True
+category=Vector
+icon=icon.svg
+tags=editing,topology,reshape,shared boundary,multi-layer
+changelog=0.1.0: first version: Topological and Independent reshape across all layers in edit mode, preview with info box, Tab for the other result, single-intersection line reshape, safety checks, Z/M and curve layers.
