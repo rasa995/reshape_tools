@@ -390,21 +390,27 @@ class ReshapeMapTool(QgsMapToolAdvancedDigitizing):
         items = self._items(layers, readonly_layers, bb, entries)
         if cfg.mode == MODE_INDEPENDENT:
             return core.independent_plan(items, sketch, eps, cfg.single), entries
-        plan = core.topological_plan(items, sketch, eps, cfg.single, alt)
+        plan = core.topological_plan(items, sketch, eps, cfg.single, alt, cfg.pull)
         if plan.ok and plan.paths:
             # the replaced stretch may reach beyond the line: read the features there too
             pts = [p for old, new in plan.paths for p in old + new]
             bb2 = core.bbox_union(bb, core.bbox_of(pts, 2.0 * eps))
             if bb2 != bb:
                 items = self._items(layers, readonly_layers, bb2, entries)
-                plan = core.topological_plan(items, sketch, eps, cfg.single, alt)
+                plan = core.topological_plan(items, sketch, eps, cfg.single, alt, cfg.pull)
         return plan, entries
 
-    @staticmethod
-    def _items(layers, readonly_layers, bb, entries):
+    def _items(self, layers, readonly_layers, bb, entries):
         items = []
+        try:
+            active = self.iface.activeLayer()
+        except Exception:                   # pylint: disable=broad-exception-caught
+            active = None
+        active_id = active.id() if active is not None else None
         for layer in list(layers) + list(readonly_layers):
             editable = layer.isEditable()
+            selected = set(layer.selectedFeatureIds())
+            is_active = layer.id() == active_id
             for f in layer.getFeatures(bbox_request(bb)):
                 key = (layer.id(), f.id())
                 e = entries.get(key)
@@ -413,7 +419,8 @@ class ReshapeMapTool(QgsMapToolAdvancedDigitizing):
                     if e is None:
                         continue
                     entries[key] = e
-                items.append(core.Item(key, e.kind, e.parts, editable))
+                items.append(core.Item(key, e.kind, e.parts, editable,
+                                       f.id() in selected, is_active))
         return items
 
     # ------------------------------------------------------------ apply

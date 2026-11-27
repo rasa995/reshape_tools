@@ -561,14 +561,18 @@ class Item:
     """A feature that may take part: key (any hashable), kind ('poly' or
     'line'), parts (see module doc). editable False: the feature is only
     looked at (its layer is not in edit mode), never chosen to be reshaped
-    first."""
-    __slots__ = ("key", "kind", "parts", "editable")
+    first. selected: the feature is selected (selected features are
+    reshaped first, as in ArcGIS Pro); active: it is in the active layer
+    (preferred over other layers)."""
+    __slots__ = ("key", "kind", "parts", "editable", "selected", "active")
 
-    def __init__(self, key, kind, parts, editable=True):
+    def __init__(self, key, kind, parts, editable=True, selected=False, active=False):
         self.key = key
         self.kind = kind
         self.parts = parts
         self.editable = editable
+        self.selected = selected
+        self.active = active
 
 
 class Plan:
@@ -609,9 +613,12 @@ def independent_plan(items, sketch_pts, eps, single=True):
     return plan
 
 
-def topological_plan(items, sketch_pts, eps, single=True, alt=0):
-    """Reshape the feature the sketch spans the furthest and move every
-    feature sharing the replaced boundary with it. alt picks one of the
+def topological_plan(items, sketch_pts, eps, single=True, alt=0, pull=False):
+    """Reshape the feature the sketch spans the furthest and move the
+    features lying on the replaced boundary with it: lines running along it
+    and polygons on the same side (copies in other layers). pull True (QGIS
+    topological editing on): also the neighbours on the other side, and
+    features touching the stretch at a vertex. alt picks one of the
     alternative results (Tab)."""
     sketch = Path(sketch_pts)
     if len(sketch.pts) < 2 or sketch.length <= eps:
@@ -629,10 +636,16 @@ def topological_plan(items, sketch_pts, eps, single=True, alt=0):
     if not found:
         return Plan(reasons[0] if reasons else
                     "The line does not cross or touch any feature in a layer in edit mode.")
-    top = max(f[0] for f in found)
-    prim = [f for f in found if f[0] >= top - eps]
-    # polygons first, growing ones first (their result is unambiguous)
-    prim.sort(key=lambda f: (f[2].kind != "poly", f[3][0].kind != "grow", f[1]))
+    if any(f[2].selected for f in found):
+        found_first = [f for f in found if f[2].selected]   # as ArcGIS: the selection
+    else:
+        found_first = found
+    top = max(f[0] for f in found_first)
+    prim = [f for f in found_first if f[0] >= top - eps]
+    # the active layer first, then polygons, growing ones first (their result
+    # is unambiguous)
+    prim.sort(key=lambda f: (not f[2].active, f[2].kind != "poly",
+                             f[3][0].kind != "grow", f[1]))
     choices = []                        # (item, option)
     for _span, _idx, it, opts in prim:
         for o in opts:
@@ -663,8 +676,17 @@ def topological_plan(items, sketch_pts, eps, single=True, alt=0):
     new = Path(popt.new)
     others = [it for it in items if it.key != pitem.key]
     mapping = _node_mapping(old, new, eps)
+    sign = _inner_side(pitem.parts, old, eps) if pitem.kind == "poly" else 0
     for it in others:
         info = _path_info(it, old, eps)
+        if not pull:
+            # only copies of the reshaped boundary move: lines running along
+            # it, and polygons lying on the same side as the reshaped one
+            info = [(pi, ri, pts, on, ts, runs, []) for pi, ri, pts, on, ts, runs, _iso
+                    in info if runs]
+            if it.kind == "poly" and info and not (
+                    sign and _same_side(it, info, sign, eps)):
+                info = []
         parts = [list(part) for part in it.parts]
         changed = False
         for pi, ri, pts, on, ts, runs, isolated in info:
@@ -676,6 +698,63 @@ def topological_plan(items, sketch_pts, eps, single=True, alt=0):
             plan.changes[it.key] = parts
     _add_crossed(plan, found)
     return plan
+
+
+def point_in_parts(parts, p):
+    """True if p lies inside the polygon parts (inside an exterior ring and
+    in none of its holes)."""
+    for part in parts:
+        if part and len(part[0]) >= 3 and point_in_ring(part[0], p):
+            if not any(len(h) >= 3 and point_in_ring(h, p) for h in part[1:]):
+                return True
+    return False
+
+
+def _side_probe(a, b, ta, tb, sign, eps):
+    """Point next to the middle of segment a-b (lying on the old stretch),
+    on the side given by sign (+1: left of the old stretch's direction)."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dy)
+    if ln <= TINY:
+        return None
+    if tb < ta:                         # the segment runs against the stretch
+        dx, dy = -dx, -dy
+    d = min(ln / 4.0, max(4.0 * eps, ln * 0.01))
+    mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
+    return (mx - sign * dy / ln * d, my + sign * dx / ln * d)
+
+
+def _inner_side(parts, old, eps):
+    """+1 if the polygon lies left of the old stretch (in its direction),
+    -1 if right, 0 if this cannot be told."""
+    votes = 0
+    for i in range(len(old.pts) - 1):
+        a, b = old.pts[i], old.pts[i + 1]
+        if dist(a, b) <= 4.0 * eps:
+            continue
+        p = _side_probe(a, b, 0.0, 1.0, 1, eps)
+        q = _side_probe(a, b, 0.0, 1.0, -1, eps)
+        if p is None:
+            continue
+        inp, inq = point_in_parts(parts, p), point_in_parts(parts, q)
+        if inp != inq:
+            votes += 1 if inp else -1
+    return (votes > 0) - (votes < 0)
+
+
+def _same_side(item, info, sign, eps):
+    """True if the polygon item lies on the same side of the old stretch as
+    the reshaped polygon (a copy on top of it), False if it is on the other
+    side (a neighbour). info: _path_info of the item."""
+    votes = 0
+    for _pi, _ri, pts, _on, ts, runs, _iso in info:
+        for a, b in runs:
+            for i in range(a, b):
+                j = (i + 1) % len(pts)
+                p = _side_probe(pts[i], pts[j], ts[i], ts[j], sign, eps)
+                if p is not None:
+                    votes += 1 if point_in_parts(item.parts, p) else -1
+    return votes > 0
 
 
 def _add_crossed(plan, found):

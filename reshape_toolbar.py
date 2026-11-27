@@ -29,11 +29,14 @@ from .reshape_tool import MODE_INDEPENDENT, MODE_TOPO
 SETTINGS = "ReshapeTools/"
 
 HINT_TOPO = ("Topological: draw a line that starts and ends on a boundary (or crosses it). "
-             "The feature the line spans the furthest is reshaped, and every feature of the "
-             "layers in edit mode that shares the replaced boundary moves with it, so shared "
-             "boundaries stay identical (polygons and lines). Features connected to the "
-             "replaced stretch (where a shared part ends, or a line ends on it) stretch along "
-             "and stay connected.")
+             "The feature the line spans the furthest is reshaped, and the same boundary in "
+             "the other layers in edit mode moves with it: polygons lying on the same side "
+             "(copies on top of it) and lines running along it. Neighbours on the other "
+             "side keep their shape, which can leave a gap or overlap, as in ArcGIS Pro.\n\n"
+             "With QGIS topological editing on (Snapping toolbar), the neighbours on the "
+             "other side move too, so shared boundaries stay identical, and features "
+             "connected to the replaced stretch (where a shared part ends, or a line ends on "
+             "it) stretch along and stay connected.")
 HINT_INDEPENDENT = ("Independent: every feature of the layers in edit mode that the line "
                     "crosses is reshaped on its own, as the standard Reshape tool would do it "
                     "in each layer. Use it for layers on top of each other that do not share "
@@ -64,8 +67,10 @@ OPTIONS = (
      "Otherwise lines are only reshaped where the reshape line touches them twice or more.",
      True),
     ("act_area", "area_checks", "Refuse new gaps and overlaps within a layer",
-     "Before writing, check that no polygon gets a new overlap with another polygon of its "
-     "layer, and that no new enclosed gap appears between them.", True),
+     "With QGIS topological editing on: before writing, check that no polygon gets a new "
+     "overlap with another polygon of its layer, and that no new enclosed gap appears between "
+     "them. Without topological editing neighbours are left as they are on purpose, so this "
+     "check is not made.", True),
     ("act_preview", "preview", "Show preview while drawing",
      "Compute and show the result while the line is drawn.", True),
 )
@@ -178,9 +183,14 @@ class ReshapeToolbar(QToolBar):
         return MODE_INDEPENDENT if self.act_indep.isChecked() else MODE_TOPO
 
     def current_settings(self):
+        # neighbours on the other side of a reshaped boundary follow only with
+        # QGIS topological editing on; without it they keep their shape (as in
+        # ArcGIS Pro), so new gaps / overlaps with them are intended
+        pull = bool(QgsProject.instance().topologicalEditing())
         return SimpleNamespace(mode=self.mode(), eps=self.sp_eps.value(),
                                single=self.act_single.isChecked(),
-                               area_checks=self.act_area.isChecked(),
+                               pull=pull,
+                               area_checks=self.act_area.isChecked() and pull,
                                preview=self.act_preview.isChecked())
 
     def cleanup(self):

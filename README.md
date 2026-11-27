@@ -53,12 +53,20 @@ on and off; click the arrow **▾** for the settings:
 
 ## Topological mode (default)
 - The feature the reshape line spans the furthest is reshaped by the rules
-  above (polygons first).
-- Every feature of the layers in edit mode whose boundary runs along the
-  replaced stretch gets the same new boundary. Polygons on both sides (one grows,
-  its neighbour shrinks), the same polygon in a layer on top, and lines lying on
-  the boundary all move together, so shared boundaries stay identical.
-- **Nodes**: where a neighbour's shared part ends partway along the stretch, or
+  above. If features are **selected** (in layers in edit mode), only they are
+  considered for this, as in ArcGIS Pro. Otherwise features of the **active
+  layer** come first, then polygons, then growing results. Tab switches to the
+  other candidates.
+- The same boundary in the other layers in edit mode moves with it: polygons
+  lying on the **same side** (e.g. the same polygon in a layer on top) and lines
+  running along the boundary.
+- **Neighbours on the other side** of the boundary keep their shape, as in
+  ArcGIS Pro. This can leave a gap or an overlap with them.
+- With **QGIS topological editing on** (Snapping toolbar ▸ *Topological
+  Editing*), the neighbours on the other side move too (one grows, its
+  neighbour shrinks), so shared boundaries stay identical, and the nodes below
+  apply.
+- **Nodes** (topological editing on): where a neighbour's shared part ends partway along the stretch, or
   a line ends on or crosses it at a vertex, that point moves onto the new
   boundary at the same relative position along the stretch (e.g. at 40 % of
   the old stretch → at 40 % of the new one). The connected edges stretch from
@@ -79,9 +87,11 @@ their boundaries.
 ## Safety rules
 - Nothing is written if a changed geometry would become invalid, or would fold
   back onto itself (a spike of zero width).
-- With *Refuse new gaps and overlaps within a layer* (on by default), nothing is
-  written if a polygon would get a new overlap with another polygon of its layer,
-  or leave a new enclosed gap.
+- With *Refuse new gaps and overlaps within a layer* (on by default) and QGIS
+  topological editing on, nothing is written if a polygon would get a new
+  overlap with another polygon of its layer, or leave a new enclosed gap.
+  Without topological editing the neighbours are left alone on purpose, so this
+  check is not made.
 - All or nothing across layers: if writing fails in one layer, the layers
   already written are taken back.
 - A feature changed or deleted between preview and writing is not overwritten.

@@ -137,6 +137,7 @@ class Integration(unittest.TestCase):
         self.tool = self.plugin.tool
         self.tb.sp_eps.setValue(0.001)
         self.tb.act_topo.setChecked(True)
+        QgsProject.instance().setTopologicalEditing(True)   # neighbours follow
         for act in (self.tb.act_single, self.tb.act_area, self.tb.act_preview):
             act.setChecked(True)
 
@@ -172,6 +173,20 @@ class Integration(unittest.TestCase):
         self.assertAlmostEqual(line.length(), 7 + 2 * 13 ** 0.5 + 2 + 7, places=6)
         for lyr in (la, lb, ll):
             self.assertEqual(lyr.undoStack().count(), 1)
+
+    def test_neighbour_kept_without_topological_editing(self):
+        # as in ArcGIS Pro: the polygon and its copy in another layer change,
+        # the neighbour keeps its shape (an overlap / gap in its layer is wanted)
+        QgsProject.instance().setTopologicalEditing(False)
+        la = layer("Polygon", "test99", [A])
+        lg = layer("Polygon", "geol", [A, B])
+        self.draw(BULGE)
+        ga = geoms(la)[0]
+        gcopy, gb = geoms(lg)
+        self.assertGreater(ga.area(), 100.0)
+        self.assertAlmostEqual(ga.symDifference(gcopy).area(), 0.0)
+        self.assertAlmostEqual(gb.area(), 100.0)
+        self.assertEqual(lg.undoStack().count(), 1)
 
     def test_same_layer_neighbours(self):
         la = layer("Polygon", "parcels", [A, B])

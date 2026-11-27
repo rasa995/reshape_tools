@@ -127,7 +127,7 @@ class Topological(unittest.TestCase):
         a = poly("A", square(0, 0, 10, 10))
         b = poly("B", list(reversed(square(10, 0, 20, 10))))
         sk = [(10, 2), (13, 4), (13, 6), (10, 8)]
-        plan = core.topological_plan([a, b], sk, EPS)
+        plan = core.topological_plan([a, b], sk, EPS, pull=True)
         self.assertTrue(plan.ok, plan.reason)
         self.assertEqual(plan.primary, "A")
         self.assertEqual(set(plan.changes), {"A", "B"})
@@ -141,7 +141,7 @@ class Topological(unittest.TestCase):
         a = poly("A", square(0, 0, 10, 10))
         b = poly("B", square(10, 0, 20, 10))
         sk = [(11, 2), (10, 2), (13, 4), (13, 6), (10, 8), (11, 8)]
-        plan = core.topological_plan([b, a], sk, EPS)
+        plan = core.topological_plan([b, a], sk, EPS, pull=True)
         self.assertTrue(plan.ok, plan.reason)
         self.assertAlmostEqual(area(plan.changes["A"]) + area(plan.changes["B"]), 200.0)
         self.assertGreater(area(plan.changes["A"]), 100)
@@ -151,7 +151,7 @@ class Topological(unittest.TestCase):
         b = poly("B", square(10, 0, 20, 5))
         c = poly("C", square(10, 5, 20, 10))
         sk = [(10, 2), (12, 3), (12, 7), (10, 8)]
-        plan = core.topological_plan([a, b, c], sk, EPS)
+        plan = core.topological_plan([a, b, c], sk, EPS, pull=True)
         self.assertTrue(plan.ok, plan.reason)
         total = sum(area(plan.changes[k]) for k in "ABC")
         self.assertAlmostEqual(total, 200.0)
@@ -174,7 +174,7 @@ class Topological(unittest.TestCase):
         a = poly("A", square(0, 0, 10, 10))
         l = line("L", [(20, 5), (10, 5)])               # ends on the edge
         sk = [(10, 2), (13, 4), (13, 6), (10, 8)]
-        plan = core.topological_plan([a, l], sk, EPS)
+        plan = core.topological_plan([a, l], sk, EPS, pull=True)
         self.assertEqual(plan.changes["L"][0][0], [(20, 5), (13, 5)])
 
     def test_not_shared_is_reported(self):
@@ -205,6 +205,41 @@ class Topological(unittest.TestCase):
         l2 = line("L2", [(0, 0), (10, 0)])
         plan = core.topological_plan([l1, l2], [(10, 0), (15, 3)], EPS)
         self.assertEqual(plan.changes["L2"][0][0], [(0, 0), (10, 0), (15, 3)])
+
+    def test_neighbour_not_pulled_without_topological_editing(self):
+        # A and its copy A2 (other layer) change; neighbour B keeps its shape
+        a = poly("A", square(0, 0, 10, 10))
+        a2 = poly("A2", list(reversed(square(0, 0, 10, 10))))
+        b = poly("B", square(10, 0, 20, 10))
+        l = line("L", [(10, -5), (10, 15)])
+        a.selected = True                               # the cut would else go to B
+        for sk, expect in (([(10, 2), (13, 4), (13, 6), (10, 8)], 112.0),           # grow
+                           ([(11, 2), (10, 2), (7, 4), (7, 6), (10, 8), (11, 8)], 88.0)):  # cut
+            plan = core.topological_plan([b, a, a2, l], sk, EPS)
+            self.assertTrue(plan.ok, plan.reason)
+            self.assertNotIn("B", plan.changes)
+            self.assertIn("L", plan.changes)
+            self.assertAlmostEqual(area(plan.changes["A"]), expect)
+            self.assertAlmostEqual(area(plan.changes["A2"]), expect)
+
+    def test_selected_then_active_layer_reshaped_first(self):
+        # the line runs between A and B: A can grow or B can be cut
+        sk = [(10, 2), (13, 4), (13, 6), (10, 8)]
+        for flag, expect in (("selected", "B"), ("active", "B"), (None, "A")):
+            a = poly("A", square(0, 0, 10, 10))
+            b = poly("B", square(10, 0, 20, 10))
+            if flag:
+                setattr(b, flag, True)
+            plan = core.topological_plan([a, b], sk, EPS)
+            self.assertTrue(plan.ok, plan.reason)
+            self.assertEqual(plan.primary, expect)
+            self.assertEqual(set(plan.changes), {expect})
+
+    def test_line_end_not_pulled_without_topological_editing(self):
+        a = poly("A", square(0, 0, 10, 10))
+        l = line("L", [(20, 5), (10, 5)])
+        plan = core.topological_plan([a, l], [(10, 2), (13, 4), (13, 6), (10, 8)], EPS)
+        self.assertNotIn("L", plan.changes)
 
     def test_independent_overlapping(self):
         a = poly("A", square(0, 0, 10, 10))
