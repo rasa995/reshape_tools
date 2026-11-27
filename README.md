@@ -55,8 +55,9 @@ on and off; click the arrow **▾** for the settings:
 - The feature the reshape line spans the furthest is reshaped by the rules
   above. If features are **selected** (in layers in edit mode), only they are
   considered for this, as in ArcGIS Pro. Otherwise features of the **active
-  layer** come first, then polygons, then growing results. Tab switches to the
-  other candidates.
+  layer** come first, then polygons, the **smaller polygon** first (a large
+  background polygon is rarely the one meant), then growing results. Tab
+  switches to the other candidates.
 - The same boundary in the other layers in edit mode moves with it: polygons
   lying on the **same side** (e.g. the same polygon in a layer on top) and lines
   running along the boundary.
@@ -81,8 +82,13 @@ on and off; click the arrow **▾** for the settings:
 ## Independent mode
 Every feature of the layers in edit mode that the reshape line crosses is
 reshaped on its own, by the rules above, as if the standard Reshape tool were
-used in each layer. Use it for layers on top of each other that do not share
-their boundaries.
+used in each layer (only the selected ones, if features are selected). Use it
+for layers on top of each other that do not share their boundaries.
+
+As in Topological mode, a polygon on the **other side** of the replaced
+boundary (the neighbour) keeps its shape unless QGIS topological editing is
+on. Which side is reshaped follows the same order (selection, active layer,
+smaller polygon first); **Tab** switches to the other side.
 
 ## Safety rules
 - Nothing is written if a changed geometry would become invalid, or would fold

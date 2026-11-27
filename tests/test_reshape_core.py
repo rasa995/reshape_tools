@@ -241,6 +241,26 @@ class Topological(unittest.TestCase):
         plan = core.topological_plan([a, l], [(10, 2), (13, 4), (13, 6), (10, 8)], EPS)
         self.assertNotIn("L", plan.changes)
 
+    def test_independent_neighbour_not_pulled(self):
+        # green A on top of its copy A2; big brown B below the shared edge
+        a = poly("A", square(0, 0, 10, 10))
+        a2 = poly("A2", square(0, 0, 10, 10))
+        b = poly("B", square(-50, -50, 50, 0))
+        for sk, expect in (([(2, 0), (2, 3), (8, 3), (8, 0)], 82.0),          # cut A
+                           ([(2, 0), (2, -3), (8, -3), (8, 0)], 118.0)):      # grow A
+            plan = core.independent_plan([b, a, a2], sk, EPS)
+            self.assertTrue(plan.ok, plan.reason)
+            self.assertEqual(set(plan.changes), {"A", "A2"})
+            self.assertAlmostEqual(area(plan.changes["A"]), expect)
+            self.assertAlmostEqual(area(plan.changes["A2"]), expect)
+            # Tab: the other side (B) instead
+            results = [set(core.independent_plan([b, a, a2], sk, EPS, alt=k).changes)
+                       for k in range(plan.options)]
+            self.assertIn({"B"}, results)
+            # topological editing on: all of them
+            plan = core.independent_plan([b, a, a2], sk, EPS, pull=True)
+            self.assertEqual(set(plan.changes), {"A", "A2", "B"})
+
     def test_independent_overlapping(self):
         a = poly("A", square(0, 0, 10, 10))
         b = poly("B", square(1, 1, 9, 9))               # on top, not sharing

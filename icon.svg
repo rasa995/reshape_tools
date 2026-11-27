@@ -1,15 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <!-- neighbour (other layer): its edge follows the reshaped boundary -->
-  <path d="M16 4 H29 V28 H16 V24 C25 22 25 10 16 8 Z" fill="#cfe3f5" stroke="#4a77a8"
-        stroke-width="1.4" stroke-linejoin="round"/>
-  <!-- edited polygon: its edge was pushed out by the reshape line -->
-  <path d="M3 4 H16 V8 C25 10 25 22 16 24 V28 H3 Z" fill="#c9e08a" stroke="#4f6e17"
-        stroke-width="1.6" stroke-linejoin="round"/>
-  <!-- old edge -->
-  <path d="M16 8 V24" stroke="#4f6e17" stroke-width="1" stroke-dasharray="1.6 1.4" opacity="0.7"/>
-  <!-- reshape line (shared new boundary) -->
-  <path d="M16 8 C25 10 25 22 16 24" fill="none" stroke="#d81e1e" stroke-width="2.2"
-        stroke-linecap="round"/>
-  <rect x="14.2" y="6.2" width="3.6" height="3.6" fill="#fff" stroke="#d81e1e" stroke-width="1.3"/>
-  <rect x="14.2" y="22.2" width="3.6" height="3.6" fill="#fff" stroke="#d81e1e" stroke-width="1.3"/>
+  <!-- the same polygon in a second layer, behind -->
+  <path d="M7 3 H20 V23 H7 Z" fill="#e3efd6" stroke="#8fb878" stroke-width="1.2"
+        stroke-linejoin="round"/>
+  <!-- the polygon being reshaped -->
+  <path d="M4 7 H17 V27 H4 Z" fill="#d3ebbd" stroke="#3d8a2c" stroke-width="1.6"
+        stroke-linejoin="round"/>
+  <!-- reshape line: new boundary pushed out -->
+  <path d="M17 10 L27 13 V21 L17 24" fill="none" stroke="#4a4a4a" stroke-width="1.4"
+        stroke-dasharray="1.8 1.2" stroke-linejoin="round"/>
+  <!-- vertices of the polygon -->
+  <g fill="#3d8a2c">
+    <rect x="2.7" y="5.7" width="2.6" height="2.6"/>
+    <rect x="15.7" y="5.7" width="2.6" height="2.6"/>
+    <rect x="2.7" y="25.7" width="2.6" height="2.6"/>
+    <rect x="15.7" y="25.7" width="2.6" height="2.6"/>
+  </g>
+  <!-- vertices of the reshape line -->
+  <g fill="#fff" stroke="#5a5a5a" stroke-width="1.1">
+    <rect x="15.7" y="8.7" width="2.6" height="2.6"/>
+    <rect x="25.7" y="11.7" width="2.6" height="2.6"/>
+    <rect x="25.7" y="19.7" width="2.6" height="2.6"/>
+    <rect x="15.7" y="22.7" width="2.6" height="2.6"/>
+  </g>
 </svg>

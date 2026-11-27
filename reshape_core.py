@@ -591,25 +591,88 @@ class Plan:
         self.notes = []
 
 
-def independent_plan(items, sketch_pts, eps, single=True):
-    """Each editable feature the sketch crosses is reshaped on its own."""
-    sketch = Path(sketch_pts)
-    if len(sketch.pts) < 2 or sketch.length <= eps:
-        return Plan("Draw a longer line.")
-    plan = Plan()
+def _parts_area(parts):
+    return sum(polygon_area(part[0]) - sum(polygon_area(h) for h in part[1:])
+               for part in parts if part)
+
+
+def _found(items, sketch, eps, single):
+    """(found, reasons): found = [(span, index, item, options)] for every
+    editable feature the sketch reshapes."""
+    found = []
     reasons = []
-    for it in items:
+    for idx, it in enumerate(items):
         if not it.editable:
             continue
         opts, reason = reshape_feature(it.kind, it.parts, sketch, eps, single)
         if opts:
-            plan.changes[it.key] = opts[0].new_parts
-            plan.paths.append((opts[0].old, opts[0].new))
+            found.append((opts[0].span, idx, it, opts))
         elif reason and "does not cross" not in reason:
             reasons.append(reason)
-    if not plan.changes:
-        plan.ok = False
-        plan.reason = reasons[0] if reasons else "The line does not cross any feature."
+    return found, reasons
+
+
+def _choices(found, eps, pull):
+    """The possible first reshapes [(item, option, side)], best first (Tab
+    cycles through them). Selected features only, if any is selected (as
+    ArcGIS Pro); then the feature the sketch spans the furthest; among
+    those the active layer first, then polygons, the smaller polygon first
+    (a big background polygon is rarely the one meant), growing results
+    first. side: which side of the old stretch the polygon lies on."""
+    if any(f[2].selected for f in found):
+        found = [f for f in found if f[2].selected]
+    top = max(f[0] for f in found)
+    prim = [f for f in found if f[0] >= top - eps]
+    prim.sort(key=lambda f: (not f[2].active, f[2].kind != "poly",
+                             _parts_area(f[2].parts) if f[2].kind == "poly" else 0.0,
+                             f[3][0].kind != "grow", f[1]))
+    choices = []
+    for _span, _idx, it, opts in prim:
+        for o in opts:
+            side = _inner_side(it.parts, Path(o.old), eps) if it.kind == "poly" else 0
+            if not any(_same_path(o.old, c.old, eps) and _same_path(o.new, c.new, eps)
+                       and (pull or s == side) for _i, c, s in choices):
+                choices.append((it, o, side))
+    return choices
+
+
+def _opposite(item, old, sign, eps):
+    """True if the polygon item lies on the other side of the old stretch
+    than the side sign (a neighbour across the reshaped boundary)."""
+    if item.kind != "poly" or not sign:
+        return False
+    return _inner_side(item.parts, old, eps) == -sign
+
+
+def independent_plan(items, sketch_pts, eps, single=True, alt=0, pull=False):
+    """Each editable feature the sketch crosses is reshaped on its own
+    (only the selected ones, if any is selected). Unless pull (QGIS
+    topological editing on), a polygon across the replaced boundary from
+    the first reshaped feature keeps its shape, so the neighbour is not
+    pulled along; alt (Tab) picks which side is reshaped."""
+    sketch = Path(sketch_pts)
+    if len(sketch.pts) < 2 or sketch.length <= eps:
+        return Plan("Draw a longer line.")
+    found, reasons = _found(items, sketch, eps, single)
+    if not found:
+        return Plan(reasons[0] if reasons else "The line does not cross any feature.")
+    choices = _choices(found, eps, pull)
+    plan = Plan()
+    plan.options = len(choices)
+    plan.option = alt % len(choices)
+    pitem, popt, _side = choices[plan.option]
+    old = Path(popt.old)
+    sign = _inner_side(pitem.parts, old, eps) if pitem.kind == "poly" else 0
+    only_selected = any(f[2].selected for f in found)
+    for _span, _idx, it, opts in found:
+        if only_selected and not it.selected:
+            continue
+        opt = popt if it.key == pitem.key else opts[0]
+        if it.key != pitem.key and not pull and _opposite(it, old, sign, eps):
+            continue
+        plan.changes[it.key] = opt.new_parts
+        plan.paths.append((opt.old, opt.new))
+    _add_crossed(plan, found)
     return plan
 
 
@@ -623,39 +686,15 @@ def topological_plan(items, sketch_pts, eps, single=True, alt=0, pull=False):
     sketch = Path(sketch_pts)
     if len(sketch.pts) < 2 or sketch.length <= eps:
         return Plan("Draw a longer line.")
-    found = []                          # (span, index, item, options)
-    reasons = []
-    for idx, it in enumerate(items):
-        if not it.editable:
-            continue
-        opts, reason = reshape_feature(it.kind, it.parts, sketch, eps, single)
-        if opts:
-            found.append((opts[0].span, idx, it, opts))
-        elif reason and "does not cross" not in reason:
-            reasons.append(reason)
+    found, reasons = _found(items, sketch, eps, single)
     if not found:
         return Plan(reasons[0] if reasons else
                     "The line does not cross or touch any feature in a layer in edit mode.")
-    if any(f[2].selected for f in found):
-        found_first = [f for f in found if f[2].selected]   # as ArcGIS: the selection
-    else:
-        found_first = found
-    top = max(f[0] for f in found_first)
-    prim = [f for f in found_first if f[0] >= top - eps]
-    # the active layer first, then polygons, growing ones first (their result
-    # is unambiguous)
-    prim.sort(key=lambda f: (not f[2].active, f[2].kind != "poly",
-                             f[3][0].kind != "grow", f[1]))
-    choices = []                        # (item, option)
-    for _span, _idx, it, opts in prim:
-        for o in opts:
-            if not any(_same_path(o.old, c.old, eps) and _same_path(o.new, c.new, eps)
-                       for _i, c in choices):
-                choices.append((it, o))
+    choices = _choices(found, eps, pull)
     plan = Plan()
     plan.options = len(choices)
     plan.option = alt % len(choices)
-    pitem, popt = choices[plan.option]
+    pitem, popt, _side = choices[plan.option]
     plan.primary = pitem.key
     plan.paths.append((popt.old, popt.new))
     plan.changes[pitem.key] = popt.new_parts

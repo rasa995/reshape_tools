@@ -389,7 +389,7 @@ class ReshapeMapTool(QgsMapToolAdvancedDigitizing):
         entries = {}
         items = self._items(layers, readonly_layers, bb, entries)
         if cfg.mode == MODE_INDEPENDENT:
-            return core.independent_plan(items, sketch, eps, cfg.single), entries
+            return core.independent_plan(items, sketch, eps, cfg.single, alt, cfg.pull), entries
         plan = core.topological_plan(items, sketch, eps, cfg.single, alt, cfg.pull)
         if plan.ok and plan.paths:
             # the replaced stretch may reach beyond the line: read the features there too

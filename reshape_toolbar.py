@@ -39,8 +39,11 @@ HINT_TOPO = ("Topological: draw a line that starts and ends on a boundary (or cr
              "it) stretch along and stay connected.")
 HINT_INDEPENDENT = ("Independent: every feature of the layers in edit mode that the line "
                     "crosses is reshaped on its own, as the standard Reshape tool would do it "
-                    "in each layer. Use it for layers on top of each other that do not share "
-                    "their boundaries.")
+                    "in each layer (only the selected ones, if features are selected). Use it "
+                    "for layers on top of each other that do not share their boundaries.\n\n"
+                    "A polygon on the other side of the replaced boundary (the neighbour) keeps "
+                    "its shape unless QGIS topological editing is on; Tab switches which side "
+                    "is reshaped.")
 HINT_GENERAL = ("Drawing: left click adds a vertex, right click or Enter applies, Backspace "
                 "removes the last vertex, Esc cancels. Snapping and the Advanced Digitizing "
                 "panel work as with the QGIS digitizing tools.\n\n"
