@@ -206,7 +206,7 @@ class Topological(unittest.TestCase):
         plan = core.topological_plan([l1, l2], [(10, 0), (15, 3)], EPS)
         self.assertEqual(plan.changes["L2"][0][0], [(0, 0), (10, 0), (15, 3)])
 
-    def test_neighbour_not_pulled_without_topological_editing(self):
+    def test_neighbour_not_pulled_by_default(self):
         # A and its copy A2 (other layer) change; neighbour B keeps its shape
         a = poly("A", square(0, 0, 10, 10))
         a2 = poly("A2", list(reversed(square(0, 0, 10, 10))))
@@ -235,7 +235,7 @@ class Topological(unittest.TestCase):
             self.assertEqual(plan.primary, expect)
             self.assertEqual(set(plan.changes), {expect})
 
-    def test_line_end_not_pulled_without_topological_editing(self):
+    def test_line_end_not_pulled_by_default(self):
         a = poly("A", square(0, 0, 10, 10))
         l = line("L", [(20, 5), (10, 5)])
         plan = core.topological_plan([a, l], [(10, 2), (13, 4), (13, 6), (10, 8)], EPS)
@@ -257,7 +257,7 @@ class Topological(unittest.TestCase):
             results = [set(core.independent_plan([b, a, a2], sk, EPS, alt=k).changes)
                        for k in range(plan.options)]
             self.assertIn({"B"}, results)
-            # topological editing on: all of them
+            # option "pull neighbours" on: all of them
             plan = core.independent_plan([b, a, a2], sk, EPS, pull=True)
             self.assertEqual(set(plan.changes), {"A", "A2", "B"})
 

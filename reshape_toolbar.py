@@ -33,7 +33,7 @@ HINT_TOPO = ("Topological: draw a line that starts and ends on a boundary (or cr
              "the other layers in edit mode moves with it: polygons lying on the same side "
              "(copies on top of it) and lines running along it. Neighbours on the other "
              "side keep their shape, which can leave a gap or overlap, as in ArcGIS Pro.\n\n"
-             "With QGIS topological editing on (Snapping toolbar), the neighbours on the "
+             "With the option 'Pull neighbouring polygons along', the neighbours on the "
              "other side move too, so shared boundaries stay identical, and features "
              "connected to the replaced stretch (where a shared part ends, or a line ends on "
              "it) stretch along and stay connected.")
@@ -42,7 +42,7 @@ HINT_INDEPENDENT = ("Independent: every feature of the layers in edit mode that 
                     "in each layer (only the selected ones, if features are selected). Use it "
                     "for layers on top of each other that do not share their boundaries.\n\n"
                     "A polygon on the other side of the replaced boundary (the neighbour) keeps "
-                    "its shape unless QGIS topological editing is on; Tab switches which side "
+                    "its shape unless 'Pull neighbouring polygons along' is ticked; Tab switches which side "
                     "is reshaped.")
 HINT_GENERAL = ("Drawing: left click adds a vertex, right click or Enter applies, Backspace "
                 "removes the last vertex, Esc cancels. Snapping and the Advanced Digitizing "
@@ -69,10 +69,16 @@ OPTIONS = (
      "shorter side is replaced by the reshape line (also extends a line from its end). "
      "Otherwise lines are only reshaped where the reshape line touches them twice or more.",
      True),
+    ("act_pull", "pull_neighbours", "Pull neighbouring polygons along",
+     "On: the neighbours on the other side of the reshaped boundary move too (one grows, "
+     "the other shrinks), so shared boundaries stay identical, and lines ending on the "
+     "boundary stay connected. Off (default, as in ArcGIS Pro): only the reshaped feature, "
+     "its copies on the same side in other layers and lines along the boundary change; the "
+     "neighbour keeps its shape. Independent of QGIS topological editing.", False),
     ("act_area", "area_checks", "Refuse new gaps and overlaps within a layer",
-     "With QGIS topological editing on: before writing, check that no polygon gets a new "
+     "With 'Pull neighbouring polygons along' on: before writing, check that no polygon gets a new "
      "overlap with another polygon of its layer, and that no new enclosed gap appears between "
-     "them. Without topological editing neighbours are left as they are on purpose, so this "
+     "them. Without that option neighbours are left as they are on purpose, so this "
      "check is not made.", True),
     ("act_preview", "preview", "Show preview while drawing",
      "Compute and show the result while the line is drawn.", True),
@@ -187,9 +193,10 @@ class ReshapeToolbar(QToolBar):
 
     def current_settings(self):
         # neighbours on the other side of a reshaped boundary follow only with
-        # QGIS topological editing on; without it they keep their shape (as in
-        # ArcGIS Pro), so new gaps / overlaps with them are intended
-        pull = bool(QgsProject.instance().topologicalEditing())
+        # the option on (independent of QGIS topological editing); without it
+        # they keep their shape (as in ArcGIS Pro), so new gaps / overlaps
+        # with them are intended
+        pull = self.act_pull.isChecked()
         return SimpleNamespace(mode=self.mode(), eps=self.sp_eps.value(),
                                single=self.act_single.isChecked(),
                                pull=pull,

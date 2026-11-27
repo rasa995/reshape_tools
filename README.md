@@ -18,7 +18,8 @@ on and off; click the arrow **▾** for the settings:
 - **Mode ▸** – *Topological* or *Independent* (see below).
 - **Layers** – shows how many line/polygon layers are in edit mode; all of them
   take part.
-- **Options ▸** – *Reshape lines with a single intersection*, *Refuse new gaps
+- **Options ▸** – *Reshape lines with a single intersection*, *Pull
+  neighbouring polygons along*, *Refuse new gaps
   and overlaps within a layer*, *Show preview while drawing*, and the
   *Shared-edge tolerance*.
 - **Help…**
@@ -63,11 +64,11 @@ on and off; click the arrow **▾** for the settings:
   running along the boundary.
 - **Neighbours on the other side** of the boundary keep their shape, as in
   ArcGIS Pro. This can leave a gap or an overlap with them.
-- With **QGIS topological editing on** (Snapping toolbar ▸ *Topological
-  Editing*), the neighbours on the other side move too (one grows, its
+- With the option **Pull neighbouring polygons along** (Options menu, off by
+  default; independent of QGIS topological editing), the neighbours on the other side move too (one grows, its
   neighbour shrinks), so shared boundaries stay identical, and the nodes below
   apply.
-- **Nodes** (topological editing on): where a neighbour's shared part ends partway along the stretch, or
+- **Nodes** (option *Pull neighbouring polygons along* on): where a neighbour's shared part ends partway along the stretch, or
   a line ends on or crosses it at a vertex, that point moves onto the new
   boundary at the same relative position along the stretch (e.g. at 40 % of
   the old stretch → at 40 % of the new one). The connected edges stretch from
@@ -86,17 +87,17 @@ used in each layer (only the selected ones, if features are selected). Use it
 for layers on top of each other that do not share their boundaries.
 
 As in Topological mode, a polygon on the **other side** of the replaced
-boundary (the neighbour) keeps its shape unless QGIS topological editing is
-on. Which side is reshaped follows the same order (selection, active layer,
+boundary (the neighbour) keeps its shape unless *Pull neighbouring polygons
+along* is ticked. Which side is reshaped follows the same order (selection, active layer,
 smaller polygon first); **Tab** switches to the other side.
 
 ## Safety rules
 - Nothing is written if a changed geometry would become invalid, or would fold
   back onto itself (a spike of zero width).
-- With *Refuse new gaps and overlaps within a layer* (on by default) and QGIS
-  topological editing on, nothing is written if a polygon would get a new
+- With *Refuse new gaps and overlaps within a layer* (on by default) and *Pull
+  neighbouring polygons along* on, nothing is written if a polygon would get a new
   overlap with another polygon of its layer, or leave a new enclosed gap.
-  Without topological editing the neighbours are left alone on purpose, so this
+  Without that option the neighbours are left alone on purpose, so this
   check is not made.
 - All or nothing across layers: if writing fails in one layer, the layers
   already written are taken back.

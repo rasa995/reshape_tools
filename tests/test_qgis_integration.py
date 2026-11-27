@@ -137,7 +137,7 @@ class Integration(unittest.TestCase):
         self.tool = self.plugin.tool
         self.tb.sp_eps.setValue(0.001)
         self.tb.act_topo.setChecked(True)
-        QgsProject.instance().setTopologicalEditing(True)   # neighbours follow
+        self.tb.act_pull.setChecked(True)                   # neighbours follow
         for act in (self.tb.act_single, self.tb.act_area, self.tb.act_preview):
             act.setChecked(True)
 
@@ -177,7 +177,8 @@ class Integration(unittest.TestCase):
     def test_neighbour_kept_without_topological_editing(self):
         # as in ArcGIS Pro: the polygon and its copy in another layer change,
         # the neighbour keeps its shape (an overlap / gap in its layer is wanted)
-        QgsProject.instance().setTopologicalEditing(False)
+        self.tb.act_pull.setChecked(False)
+        QgsProject.instance().setTopologicalEditing(True)   # has no effect
         la = layer("Polygon", "test99", [A])
         lg = layer("Polygon", "geol", [A, B])
         self.draw(BULGE)
